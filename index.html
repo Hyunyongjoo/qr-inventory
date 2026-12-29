@@ -461,14 +461,13 @@
       <div id="transfer-returnable-list" class="list"></div>
     </section>
 
-    <!-- 청구서 관리 (자재담당자/관리자 전용: 구매유형 지정 · ERP 긴급 등록) -->
+    <!-- 청구서 관리 (자재담당자/관리자 전용: 구매유형 지정 · ERP 청구서/긴급 등록) -->
     <section id="view-erp" class="view hidden">
       <div class="view-header">
         <h2>청구서 관리</h2>
         <button class="btn-link" id="erp-back-btn">← 뒤로</button>
       </div>
       <div id="erp-site-tabs" class="erp-site-tabs hidden"></div>
-      <div class="erp-auto-notice">재고사용 X · 구매요청번호 빈 행은 PC 청구서등록 프로그램 실행 시 바로 ERP에 등록됩니다. 확인필요 행은 유형을 골라야 등록됩니다.</div>
       <div id="erp-bot-status" class="erp-bot-status"></div>
       <div class="erp-filters">
         <select id="erp-state-filter" class="select">
@@ -641,6 +640,7 @@
     <div id="erp-footer-warn" class="erp-footer-warn hidden"></div>
     <div class="erp-footer-actions">
       <button type="button" id="erp-save-btn" class="btn btn-secondary">유형 저장</button>
+      <button type="button" id="erp-register-btn" class="btn btn-primary">청구서 등록</button>
       <button type="button" id="erp-urgent-btn" class="btn btn-danger">긴급 등록</button>
     </div>
   </div>

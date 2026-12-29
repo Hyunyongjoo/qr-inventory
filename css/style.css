@@ -943,7 +943,6 @@ html, body {
 
 /* ---------- 청구서 관리 (구매유형 · ERP 등록) ---------- */
 .action-btn-erp { border-color: var(--teal); color: var(--teal); }
-.erp-auto-notice { font-size: 13px; line-height: 1.5; color: var(--text-muted); margin-bottom: 10px; }
 .erp-bot-status {
   font-size: 13px; padding: 8px 12px; margin-bottom: 10px;
   border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);

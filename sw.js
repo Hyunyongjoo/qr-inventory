@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qr-inventory-shell-v62';
+const CACHE_NAME = 'qr-inventory-shell-v63';
 const SHELL_FILES = [
   './index.html',
   './manifest.json',

@@ -4410,9 +4410,9 @@
     saveBlob_(buildZip_(z.entries), z.name);
   }
 
-  // ------------------------- 청구서 관리 (구매유형 · ERP 청구서/긴급 등록) -------------------------
-  // 자재담당자/관리자 전용. 구매대기(구매필요 확정) 건에 구매유형을 지정하고, 버튼을 눌렀을 때만
-  // ERP상태=대기로 바꾼다. 실제 ERP 등록은 사이트별 사무실 PC 프로그램이 가져가서 처리한다(Erp.gs).
+  // ------------------------- 청구서 관리 (구매유형 · ERP 긴급 등록) -------------------------
+  // 자재담당자/관리자 전용. 구매대기(구매필요 확정) 건에 구매유형을 지정하고, 급한 건은 긴급 등록을 누른다.
+  // 일반 건은 버튼 없이 사무실 PC에서 청구서등록 프로그램을 실행하면 바로 ERP에 등록된다(Erp.gs erpPending_).
 
   const ERP_STATUS_CLASS = { '대기': 'wait', '등록중': 'run', '완료': 'done', '실패': 'fail' };
   const ERP_PR_PATTERN = /^PR\d{2}-\d{4}-\d{4}$/;
@@ -4475,7 +4475,6 @@
       renderErp();
     });
     $('#erp-save-btn').addEventListener('click', () => submitErp('save'));
-    $('#erp-register-btn').addEventListener('click', () => submitErp('register'));
     $('#erp-urgent-btn').addEventListener('click', () => submitErp('urgent'));
   }
 
@@ -4689,6 +4688,7 @@
           ${notes ? `<div class="erp-row-note">특이사항: ${escapeHtml(notes)}</div>` : ''}
           <div class="erp-row-type">${typeHtml} ${typeChip}${incompleteChip}${reasonText}</div>
           ${statusChip}
+          ${r.saveUncertain ? '<div class="erp-row-note">ERP 목록에서 등록 여부를 먼저 확인하세요. 등록됐으면 시트에 구매요청번호를 적고, 안 됐으면 행을 선택해 [유형 저장]을 누르면 다음 PC 실행 때 다시 등록됩니다.</div>' : ''}
           ${prHtml}
         </div>
       `;
@@ -4849,7 +4849,7 @@
     return vars;
   }
 
-  // 등록(청구서/긴급)을 막아야 하는 이유. 없으면 ''.
+  // 긴급 등록을 막아야 하는 이유. 없으면 ''.
   function erpRegisterBlockReason(rows) {
     if (!state.erp.typeCode && rows.some((r) => r.typeState === '확인필요' && !r.typeCode)) {
       return '확인필요 행이 있습니다. 행의 유형을 눌러 먼저 고르세요.';
@@ -4918,14 +4918,13 @@
     warn.classList.toggle('hidden', !block);
     warn.textContent = block;
     $('#erp-save-btn').disabled = state.erp.busy;
-    $('#erp-register-btn').disabled = state.erp.busy || !!block;
     $('#erp-urgent-btn').disabled = state.erp.busy || !!block;
 
     // 하단 고정 패널에 목록 끝이 가려지지 않게 스크롤 여백을 패널 높이만큼 늘린다.
     $('#view-container').style.paddingBottom = (footer.offsetHeight + 80) + 'px';
   }
 
-  function erpConfirm(mode, rows, bot) {
+  function erpConfirmUrgent(rows, bot) {
     return new Promise((resolve) => {
       const site = state.erp.site;
       const codes = [...new Set(erpEffectiveCodes(rows))];
@@ -4934,12 +4933,12 @@
       const single = erpSingleType(rows);
       const vars = single ? erpCollectVars(single, rows) : {};
       const title = single ? erpBuildTitle(single, rows, vars, new Date()) : '';
-      const reason = single ? erpBuildReason(single, rows, vars, new Date(), title, mode === 'urgent') : '';
+      const reason = single ? erpBuildReason(single, rows, vars, new Date(), title, true) : '';
       let botLine = '';
       if (bot) {
         const offline = bot.never || bot.offline;
         botLine = `<div class="erp-confirm-bot${offline || bot.state === '로그인필요' ? ' is-offline' : ''}">자동등록 PC: ${bot.never ? '확인 기록 없음' : '마지막 확인 ' + escapeHtml(bot.time)}${bot.state && bot.state !== '정상' ? ' · ' + escapeHtml(bot.state) : ''}</div>`;
-        if (mode === 'urgent' && offline) {
+        if (offline) {
           botLine += `<div class="erp-footer-warn">${escapeHtml(site)} 대기 모드 PC가 꺼져 있어 바로 등록되지 않을 수 있습니다.</div>`;
         } else if (bot.state === '로그인필요') {
           botLine += `<div class="erp-footer-warn">${escapeHtml(site)} 자동등록 PC가 ERP 로그인을 기다리고 있습니다.</div>`;
@@ -4947,15 +4946,14 @@
       }
       openModal(`
         <div class="modal-sheet">
-          <h3>${mode === 'urgent' ? '긴급 등록' : '청구서 등록'}</h3>
-          <p class="erp-confirm-main">${escapeHtml(site)} / ${escapeHtml(typeLabel)} / ${rows.length}품목 / ${mode === 'urgent' ? '긴급 — ' : ''}즉시 ERP 등록합니다</p>
+          <h3>긴급 등록</h3>
+          <p class="erp-confirm-main">${escapeHtml(site)} / ${escapeHtml(typeLabel)} / ${rows.length}품목 / 긴급 — 즉시 ERP 등록합니다</p>
           ${title ? `<p class="muted">명칭 미리보기: ${escapeHtml(title)}</p>` : ''}
           ${reason ? `<p class="muted">기타요청사유: ${escapeHtml(reason)}</p>` : ''}
-          ${mode === 'register' ? '<p class="muted">사무실 PC에서 등록 프로그램을 실행하면 등록됩니다.</p>' : ''}
           ${botLine}
           <div class="modal-actions">
             <button class="btn btn-secondary" id="erp-confirm-cancel">취소</button>
-            <button class="btn ${mode === 'urgent' ? 'btn-danger' : 'btn-primary'}" id="erp-confirm-ok">등록</button>
+            <button class="btn btn-danger" id="erp-confirm-ok">등록</button>
           </div>
         </div>
       `);
@@ -4965,6 +4963,7 @@
     });
   }
 
+  // mode: 'save'(유형 저장) | 'urgent'(긴급 등록)
   async function submitErp(mode) {
     if (state.erp.busy) return;
     const rows = erpSelectedRows();
@@ -4979,7 +4978,7 @@
         if (state.erp.data.bots) state.erp.data.bots = state.erp.data.bots.map((b) => (b.site === bot.site ? bot : b));
         renderErpBot();
       } catch (_) { /* 마지막으로 받은 상태로 표시 */ }
-      if (!(await erpConfirm(mode, rows, bot))) return;
+      if (!(await erpConfirmUrgent(rows, bot))) return;
     } else if (rows.some((r) => !(state.erp.typeCode || r.typeCode))) {
       toast('구매유형을 선택하세요.', 'error');
       return;
@@ -5000,7 +4999,7 @@
     renderErpFooter();
     try {
       const res = await Api.post('erpUpdateRequests', body);
-      const label = mode === 'save' ? '유형 저장' : (mode === 'urgent' ? '긴급 등록 대기' : '청구서 등록 대기');
+      const label = mode === 'save' ? '유형 저장' : '긴급 등록 대기';
       toast(`${res.count}건 ${label} 완료`, 'success');
       resetErpSelection();
       if (mode !== 'save') state.erp.tab = 'progress';
